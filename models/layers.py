@@ -1,32 +1,26 @@
-"""Reusable custom layers 
-"""
 
 import torch
 import torch.nn as nn
 
 
 class CustomDropout(nn.Module):
-    """Custom Dropout layer.
-    """
+    def __init__(self, p=0.5):
+        super().__init__()
+        if not 0 <= p < 1:
+            raise ValueError("p must be in the range [0, 1)")
+        self.p = p
 
-    def __init__(self, p: float = 0.5):
-        """
-        Initialize the CustomDropout layer.
+    def forward(self, x):
+        if self.p == 0 or not self.training:
+            return x
 
-        Args:
-            p: Dropout probability.
-        """
-        pass
+        keep_prob = 1.0 - self.p
+        random_tensor = torch.rand_like(x)
+        binary_mask = (random_tensor < keep_prob).to(x.dtype)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """
-        Forward pass for the CustomDropout layer.
+        out = x * binary_mask
+        out = out / keep_prob
+        return out
 
-        Args:
-            x: Input tensor for shape [B, C, H, W].
-
-        Returns:
-            Output tensor.
-        """
-        # TODO: implement dropout.
-        raise NotImplementedError("Implement CustomDropout.forward")
+    def extra_repr(self):
+        return f"p={self.p}"
