@@ -125,8 +125,9 @@ Your final project should look like this:
 
 Make sure your README includes:
 
-- Public **WandB report** link
-- **GitHub repo** link
+## Links
+- **W&B Public Report:** https://wandb.ai/ma24m016-institution/da6401-assignment2/reports/MA24M016_DA6401_ASSIGNMENT_2--VmlldzoxNjQ5OTQwNQ
+- **GitHub Repository:** https://github.com/<your-username>/da6401_assignment_2
 
 ---
 
