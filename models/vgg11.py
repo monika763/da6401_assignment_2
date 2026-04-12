@@ -1,32 +1,53 @@
-"""VGG11 encoder
-"""
-
-from typing import Dict, Tuple, Union
 
 import torch
 import torch.nn as nn
+from models.layers import CustomDropout
 
 
 class VGG11Encoder(nn.Module):
-    """VGG11-style encoder with optional intermediate feature returns.
-    """
+    def __init__(self, num_classes=37, dropout_p=0.5, use_batchnorm=True):
+        super().__init__()
 
-    def __init__(self, in_channels: int = 3):
-        """Initialize the VGG11Encoder model."""
-        pass
+        def conv_block(in_ch, out_ch):
+            layers = [nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1)]
+            if use_batchnorm:
+                layers.append(nn.BatchNorm2d(out_ch))
+            layers.append(nn.ReLU(inplace=True))
+            return layers
 
-    def forward(
-        self, x: torch.Tensor, return_features: bool = False
-    ) -> Union[torch.Tensor, Tuple[torch.Tensor, Dict[str, torch.Tensor]]]:
-        """Forward pass.
+        self.features = nn.Sequential(
+            *conv_block(3, 64),
+            nn.MaxPool2d(2, 2),
+            *conv_block(64, 128),
+            nn.MaxPool2d(2, 2),
+            *conv_block(128, 256),
+            *conv_block(256, 256),
+            nn.MaxPool2d(2, 2),
+            *conv_block(256, 512),
+            *conv_block(512, 512),
+            nn.MaxPool2d(2, 2),
+            *conv_block(512, 512),
+            *conv_block(512, 512),
+            nn.MaxPool2d(2, 2),
+        )
 
-        Args:
-            x: input image tensor [B, 3, H, W].
-            return_features: if True, also return skip maps for U-Net decoder.
+        self.avgpool = nn.AdaptiveAvgPool2d((7, 7))
 
-        Returns:
-            - if return_features=False: bottleneck feature tensor.
-            - if return_features=True: (bottleneck, feature_dict).
-        """
-        # TODO: Implement forward pass.
-        raise NotImplementedError("Implement VGG11Encoder.forward")
+        self.classifier = nn.Sequential(
+            nn.Linear(512 * 7 * 7, 4096),
+            nn.BatchNorm1d(4096),
+            nn.ReLU(inplace=True),
+            CustomDropout(p=dropout_p),
+            nn.Linear(4096, 4096),
+            nn.BatchNorm1d(4096),
+            nn.ReLU(inplace=True),
+            CustomDropout(p=dropout_p),
+            nn.Linear(4096, num_classes),
+        )
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.avgpool(x)
+        x = torch.flatten(x, 1)
+        x = self.classifier(x)
+        return x
